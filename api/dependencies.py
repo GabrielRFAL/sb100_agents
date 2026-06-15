@@ -6,6 +6,8 @@ user in the database) is performed by :func:`verify_token`.
 """
 
 import logging
+from collections.abc import Mapping
+from typing import cast
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -50,7 +52,10 @@ def verify_token(
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[ALGORITHM])
+        payload = cast(
+            Mapping[str, object],
+            jwt.decode(token, settings.jwt_secret_key, algorithms=[ALGORITHM]),
+        )
     except InvalidTokenError as e:
         logger.info("auth.verify_token.invalid_token", extra={"error": str(e)})
         raise credentials_exception from e

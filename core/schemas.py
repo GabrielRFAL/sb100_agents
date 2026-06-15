@@ -1,8 +1,30 @@
 """Pydantic schemas for the public API contract (shared request/response)."""
 
+import re
+from datetime import datetime
 from enum import StrEnum
+from typing import Literal, TypedDict
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+_USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_-]+$")
+
+ConversationRole = Literal["user", "assistant"]
+ChatRole = Literal["system", "user", "assistant"]
+
+
+class ChatMessage(TypedDict):
+    """Message contract shared by memory, generation and verification layers."""
+
+    role: ChatRole
+    content: str
+
+
+class AccessTokenClaims(TypedDict, total=False):
+    """JWT claims used by the API authentication boundary."""
+
+    sub: str
+    exp: datetime
 
 
 class ExpertiseLevel(StrEnum):
@@ -39,6 +61,35 @@ class UserProfile(BaseModel):
         ...,
         description="User's experience level in the domain (beginner, intermediate or expert).",
     )
+
+
+class UserCreate(BaseModel):
+    """Request schema for creating a new API user."""
+
+    username: str = Field(..., min_length=1, max_length=50)
+    password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("username")
+    @classmethod
+    def _validate_username(cls, value: str) -> str:
+        """Allow only stable user identifiers accepted by the auth layer."""
+        if not _USERNAME_PATTERN.match(value):
+            raise ValueError("username must contain only letters, digits, hyphen and underscore")
+        return value
+
+
+class RegisterResponse(BaseModel):
+    """Response schema returned after successful user registration."""
+
+    message: str
+    username: str
+
+
+class Token(BaseModel):
+    """Response schema containing the JWT access token."""
+
+    access_token: str
+    token_type: str
 
 
 class ChatRequest(BaseModel):

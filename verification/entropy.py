@@ -16,10 +16,12 @@ Numerical-stability and error-handling notes:
 
 import logging
 import math
-from typing import Any, cast
+from collections.abc import Mapping
+from typing import cast
 
 from core.config import settings
 from core.ollama_clients import get_chat_client
+from core.schemas import ChatMessage
 from retrieval.ollama_embeddings import embed_text
 
 logger = logging.getLogger(__name__)
@@ -35,7 +37,7 @@ DEFAULT_VERIFICATION_MODELS = {
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 
-def _build_messages(question: str, context: str) -> list[dict[str, str]]:
+def _build_messages(question: str, context: str) -> list[ChatMessage]:
     """Builds the message list for sampling."""
     prompt = f"Context:\n{context}\n\nQuestion: {question}" if context else question
     return [
@@ -61,11 +63,10 @@ def _generate_one_groq(question: str, context: str, model: str) -> str:
 
 
 def _generate_one_ollama(question: str, context: str, model: str) -> str:
-    # ollama-py returns ChatResponse; casting to dict[str, Any] keeps the safe
-    # ``.get`` access (still valid at runtime for ChatResponse).
+    # Narrow provider data before inspecting nested response fields.
     # Shared client (singleton with timeout — see core/ollama_clients).
     resp = cast(
-        dict[str, Any],
+        Mapping[str, object],
         get_chat_client().chat(
             model=model,
             messages=_build_messages(question, context),
@@ -75,7 +76,11 @@ def _generate_one_ollama(question: str, context: str, model: str) -> str:
             },
         ),
     )
-    return str(resp.get("message", {}).get("content", ""))
+    message = resp.get("message")
+    if not isinstance(message, Mapping):
+        return ""
+    content = message.get("content")
+    return str(content) if content is not None else ""
 
 
 def _generate_one_openrouter(question: str, context: str, model: str) -> str:

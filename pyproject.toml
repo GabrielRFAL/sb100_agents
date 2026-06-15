@@ -73,6 +73,14 @@ strict = true
 ignore_missing_imports = true
 warn_return_any = true
 warn_unused_ignores = true
+files = [
+    "api",
+    "core",
+    "retrieval",
+    "generation",
+    "memory",
+    "verification",
+]
 
 [[tool.mypy.overrides]]
 module = [

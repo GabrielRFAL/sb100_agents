@@ -3,9 +3,11 @@
 import logging
 from collections import deque
 
+from core.schemas import ChatMessage, ConversationRole
+
 logger = logging.getLogger(__name__)
 
-_VALID_ROLES: frozenset[str] = frozenset({"user", "assistant"})
+_VALID_ROLES: frozenset[ConversationRole] = frozenset({"user", "assistant"})
 
 
 class ConversationBuffer:
@@ -21,9 +23,9 @@ class ConversationBuffer:
         Args:
             maxlen: Maximum number of turns in the buffer.
         """
-        self._buffer: deque[dict[str, str]] = deque(maxlen=maxlen)
+        self._buffer: deque[ChatMessage] = deque(maxlen=maxlen)
 
-    def add(self, role: str, content: str) -> None:
+    def add(self, role: ConversationRole, content: str) -> None:
         """Add a turn to the buffer.
 
         Args:
@@ -41,7 +43,7 @@ class ConversationBuffer:
         self._buffer.append({"role": role, "content": content})
         logger.debug("memory.conversation.add", extra={"role": role, "size": len(self._buffer)})
 
-    def to_messages(self) -> list[dict[str, str]]:
+    def to_messages(self) -> list[ChatMessage]:
         """Return the history as a list of messages.
 
         Returns:

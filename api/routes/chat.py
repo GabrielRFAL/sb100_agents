@@ -18,6 +18,8 @@ import logging
 import threading
 import time
 from collections import OrderedDict
+from collections.abc import Mapping
+from typing import cast
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -110,7 +112,10 @@ def _rate_limit_key(request: Request) -> str:
     scheme, _, token = auth_header.partition(" ")
     if scheme.lower() == "bearer" and token:
         try:
-            payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[ALGORITHM])
+            payload = cast(
+                Mapping[str, object],
+                jwt.decode(token, settings.jwt_secret_key, algorithms=[ALGORITHM]),
+            )
         except InvalidTokenError:
             return str(get_remote_address(request))
         subject = payload.get("sub")

@@ -4,7 +4,6 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 import fitz  # PyMuPDF
 import numpy as np
@@ -48,7 +47,7 @@ class Chunk:
     text: str
     sentences: list[str]
     embedding: np.ndarray = field(default=None, repr=False)
-    metadata: dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, object] = field(default_factory=dict)
 
 
 # ─────────────────────────────────────────────
